@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Todo App</title>
+  </head>
+  <body>
+    <h2>My Todo List</h2>
+
+    <input id="title" placeholder="Task name" />
+    <input id="deadline" type="date" />
+    <button id="addBtn">Add</button>
+
+    <br /><br />
+
+    <input id="search" placeholder="Search" />
+    <select id="status">
+      <option value="all">All</option>
+      <option value="done">Done</option>
+      <option value="pending">Pending</option>
+    </select>
+
+    <ul id="list"></ul>
+
+    <script type="module" src="todo.js"></script>
+  </body>
+</html>

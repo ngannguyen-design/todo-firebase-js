@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Todo App</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- ===== LOGIN / REGISTER ===== -->
+    <div class="container">
+      <input type="checkbox" id="check" />
+
+      <div class="login form">
+        <header>Login</header>
+        <form>
+          <input type="text" id="inUsr" placeholder="Enter your email" />
+          <input
+            type="password"
+            id="inPass"
+            placeholder="Enter your password"
+          />
+          <input type="button" class="button loginbtn" value="Login" />
+          <input type="button" id="googleLogin" value="Login with Google" />
+        </form>
+      </div>
+
+      <div class="registration form">
+        <header>Signup</header>
+        <form>
+          <input type="text" id="email" placeholder="Enter your email" />
+          <input
+            type="password"
+            id="password"
+            placeholder="Create a password"
+          />
+          <input type="button" class="button signupbtn" value="Signup" />
+        </form>
+      </div>
+    </div>
+
+    <!-- ===== TODO UI ===== -->
+    <div id="todoSection" style="display: none; padding: 20px">
+      <h2>My Todo List</h2>
+
+      <input type="text" id="searchInput" placeholder="Search task" />
+      <select id="statusFilter">
+        <option value="all">All</option>
+        <option value="done">Done</option>
+        <option value="pending">Pending</option>
+      </select>
+
+      <br /><br />
+
+      <input type="text" id="todoTitle" placeholder="New task" />
+      <input type="date" id="todoDeadline" />
+      <button id="addTodoBtn">Add</button>
+
+      <ul id="todoList"></ul>
+    </div>
+
+    <!-- ===== MAIN SCRIPT ===== -->
+    <script type="module">
+      import { auth } from "./js/firebase.js";
+      import {
+        addTodo,
+        loadTodos,
+        filterTodos,
+        sortByDeadline,
+      } from "./js/todo.js";
+      import {
+        signInWithEmailAndPassword,
+        createUserWithEmailAndPassword,
+        onAuthStateChanged,
+        GoogleAuthProvider,
+        signInWithPopup,
+      } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+      // ===== ELEMENTS =====
+      const container = document.querySelector(".container");
+      const loginBtn = document.querySelector(".loginbtn");
+      const signupBtn = document.querySelector(".signupbtn");
+      const googleLogin = document.getElementById("googleLogin");
+
+      const todoSection = document.getElementById("todoSection");
+      const todoList = document.getElementById("todoList");
+      const searchInput = document.getElementById("searchInput");
+      const statusFilter = document.getElementById("statusFilter");
+      const addTodoBtn = document.getElementById("addTodoBtn");
+      const todoTitle = document.getElementById("todoTitle");
+      const todoDeadline = document.getElementById("todoDeadline");
+
+      // ===== LOGIN =====
+      loginBtn.onclick = async () => {
+        try {
+          await signInWithEmailAndPassword(auth, inUsr.value, inPass.value);
+        } catch (e) {
+          alert(e.message);
+        }
+      };
+
+      // ===== SIGNUP =====
+      signupBtn.onclick = async () => {
+        try {
+          await createUserWithEmailAndPassword(
+            auth,
+            email.value,
+            password.value,
+          );
+          alert("Signup success");
+        } catch (e) {
+          alert(e.message);
+        }
+      };
+
+      // ===== GOOGLE LOGIN =====
+      const provider = new GoogleAuthProvider();
+      googleLogin.onclick = async () => {
+        try {
+          await signInWithPopup(auth, provider);
+        } catch (e) {
+          alert(e.message);
+        }
+      };
+
+      // ===== LOAD TODO WHEN LOGIN =====
+      let allTodos = [];
+
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          container.style.display = "none";
+          todoSection.style.display = "block";
+          allTodos = await loadTodos();
+          applyFilter();
+        } else {
+          container.style.display = "block";
+          todoSection.style.display = "none";
+          todoList.innerHTML = "";
+        }
+      });
+
+      // ===== ADD TODO =====
+      addTodoBtn.onclick = async () => {
+        if (!todoTitle.value) return alert("Enter task name");
+        await addTodo(todoTitle.value, todoDeadline.value);
+        todoTitle.value = "";
+        todoDeadline.value = "";
+        allTodos = await loadTodos();
+        applyFilter();
+      };
+
+      // ===== FILTER + SORT =====
+      function applyFilter() {
+        let result = filterTodos(
+          allTodos,
+          searchInput.value,
+          statusFilter.value,
+        );
+        result = sortByDeadline(result);
+        renderTodos(result);
+      }
+
+      // ===== RENDER =====
+      function renderTodos(todos) {
+        todoList.innerHTML = "";
+        todos.forEach((t) => {
+          const li = document.createElement("li");
+          li.textContent = `${t.title} | ${t.deadline || "No deadline"}`;
+          todoList.appendChild(li);
+        });
+      }
+
+      searchInput.oninput = applyFilter;
+      statusFilter.onchange = applyFilter;
+    </script>
+  </body>
+</html>
